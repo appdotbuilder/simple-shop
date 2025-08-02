@@ -1,9 +1,42 @@
 
+import { db } from '../db';
+import { productsTable } from '../db/schema';
 import { type GetProductsInput, type Product } from '../schema';
+import { eq } from 'drizzle-orm';
 
 export async function getProducts(input: GetProductsInput = {}): Promise<Product[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is fetching products from the database with optional filtering by category
-    // and pagination support (limit/offset). Should return a list of products without variant details.
-    return [];
+  try {
+    // Use defaults if not provided
+    const limit = input.limit || 50;
+    const offset = input.offset || 0;
+
+    // Build query based on whether we have filters
+    let results;
+    
+    if (input.category) {
+      // Query with category filter
+      results = await db.select()
+        .from(productsTable)
+        .where(eq(productsTable.category, input.category))
+        .limit(limit)
+        .offset(offset)
+        .execute();
+    } else {
+      // Query without filters
+      results = await db.select()
+        .from(productsTable)
+        .limit(limit)
+        .offset(offset)
+        .execute();
+    }
+
+    // Convert numeric fields and return
+    return results.map(product => ({
+      ...product,
+      price: parseFloat(product.price) // Convert numeric field from string to number
+    }));
+  } catch (error) {
+    console.error('Failed to fetch products:', error);
+    throw error;
+  }
 }
